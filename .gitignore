@@ -1,0 +1,17 @@
+# Cache & downloads
+data/moex_map.sqlite
+data/downloads/
+
+# Python
+__pycache__/
+*.pyc
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
