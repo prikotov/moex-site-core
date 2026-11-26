@@ -52,8 +52,7 @@ ln -s /path/to/moex-site-core .agents/skills/moex-site-core
 
 ## Использование
 
-Команды ниже — из корня репо скилла. Из корня рабочего проекта после установки
-путь к скриптам будет `.agents/skills/moex-site-core/scripts/`.
+Команды ниже — от каталога с SKILL.md.
 
 ### map.php — карта сайта
 
