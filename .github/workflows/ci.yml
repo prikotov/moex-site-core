@@ -15,12 +15,10 @@ jobs:
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
-          extensions: curl, pdo_sqlite
+          extensions: curl, pdo_sqlite, mbstring
       - name: Check PHP syntax
         run: |
-          php -l MoexClient.php
-          php -l scripts/map.php
-          php -l scripts/search.php
-          php -l tests/run.php
+          set -e
+          find shared scripts tests -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Run offline tests
         run: php tests/run.php
