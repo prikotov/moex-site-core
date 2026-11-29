@@ -1,5 +1,5 @@
-# Cache & downloads
-data/moex_map.sqlite
+# Общий снимок data/moex_map.sqlite коммитим.
+# Локальные загрузки не коммитим.
 data/downloads/
 
 

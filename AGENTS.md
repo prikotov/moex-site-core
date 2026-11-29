@@ -1,47 +1,66 @@
-# AGENTS.md — для ИИ-агентов, разрабатывающих этот репозиторий
+# AGENTS.md — разработка moex-site-core
 
 ## Что это за проект
 
-**moex-site-core** — agent-skill: карта сайта Мосбиржи (sitemap → SQLite-кэш)
-и обёртка над поиском сайта (`POST /Search.asmx/SearchAdvanced`).
-PHP 8.4+, ext-curl, pdo_sqlite, без composer. Рыночные данные — соседний репо
-moex-core (ISS API), не здесь.
+**moex-site-core** — навык для ИИ-агентов: живой поиск сайта Мосбиржи, общая
+SQLite-карта sitemap и read-only SQL к ней. PHP 8.4+, ext-curl, pdo_sqlite,
+mbstring, без composer. Рыночные данные относятся к `moex-core` и MOEX ISS.
 
-Документация по адресатам: `SKILL.md` — инструкции для агентов-пользователей,
-`README.md` — для людей, этот файл — для разработки самого скилла.
-Механика сайта и ловушки — `references/api.md` (только проверенные факты с датой).
+Адресаты документации:
 
-Скилл устанавливается в рабочие проекты (симлинком или git-клоном). После
-коммита синхронизируй установленные git-клоны (`git pull --ff-only`); симлинки
-обновляются сами.
+- `SKILL.md` — агенты, которые применяют навык.
+- `README.md` — установка и назначение для человека и агента.
+- `AGENTS.md` — разработчики навыка.
+- `references/` — проверенная механика сайта и схема данных.
+- `CHANGELOG.md` — проблемы, решения, версии и hash.
 
 ## Архитектура
 
 ```
-MoexClient.php     — общий клиент: PDO-схема, fetch (gzip), robots, normUrl,
-                     pageKind, upsertPage, postJson, argv
-scripts/map.php    — импорт sitemap-индекса в карту; JSON-отчёт
-scripts/search.php — поиск сайта; JSON-выдача; запись в карту и search_results
-references/api.md  — механика: sitemap, поиск, robots, где искать аналитику
-tests/run.php      — офлайн-тесты чистых функций и схемы; прод не трогают
-data/moex_map.sqlite — кэш (в .gitignore, пересобирается map.php)
+shared/MoexClient.php  — baseUrl, HTTP, gzip, robots, схема, апсерты,
+                         connectReadonly, argv, optInt, emit/fail
+scripts/map.php        — sitemap-индекс → SQLite; пропуск giant-подкарт
+scripts/search.php     — живой Search.asmx → JSON + история в SQLite
+scripts/query.php      — один read-only SELECT/WITH → JSON
+references/api.md      — endpoint, robots, наблюдения о сайте
+references/map.md      — таблицы и поля карты
+tests/fixtures/        — localhost sitemap, gzip и Search.asmx
+tests/run.php          — запуск всех зеркальных наборов
+data/moex_map.sqlite   — общий версионируемый снимок
+data/downloads/        — локальные загрузки, в .gitignore
 ```
 
-**Контракт вывода `map.php`** (stdout, машиночитаемый, не ломать):
+Контракт `map.php`:
 `ok, sitemap_files[{url,name,n_urls,skipped}], locs_imported, pages_total, kinds`.
 
-**Контракт вывода `search.php`**:
-`ok, query, types, groups[{type,total_pages,results[{rank,url,title,category,date}]}], new_pages`.
+Контракт `search.php`:
+`ok, query, types, groups[{type,current_page,total_pages,results[{rank,url,title,category,date}]}], new_pages`.
 
-Прогресс и предупреждения — в stderr. Код выхода 0/1.
+Контракт `query.php`:
+`ok, db, n, columns, rows, truncated, limit`.
+
+Ошибки: `ok=false, error` в stdout JSON, причина в stderr, код 1.
+Успех: JSON в stdout, прогресс в stderr, код 0.
 
 ## Правила разработки
 
-- Только чтение сайта; точечные запросы; темп краулинга 0.7 с; robots соблюдать.
-- Импорт и запись выдачи — в одной транзакции; поиск по `LOWER(url)` — через
-  индекс `idx_pages_lower` (без него апсерты деградируют до полного скана).
-- Секретов нет и быть не должно; карта и загрузки — в `.gitignore`.
-- Новое поведение сайта фиксировать в `references/api.md` с датой проверки;
-  отрицательные результаты — тоже.
-- Офлайн-тесты (`php tests/run.php`) и `php -l` должны проходить до коммита;
-  CI гоняет их на каждый push/PR.
+- Сайт только читаем. Поиск точечный; `/Search.asmx` массово не обходим.
+- Соблюдай robots.txt и паузу 0,7 с между подкартами. `--include-all` — только
+  для явной задачи по гигантским подкартам.
+- Импорт и запись выдачи выполняй в транзакции. При исключении откатывай её.
+- Сохраняй индекс `idx_pages_lower`: без него апсерты деградируют до полного скана.
+- Не принимай HTTP 200 с битым JSON за успех. Невалидные типы и страницы отклоняй
+  до сетевого запроса.
+- `query.php` не должен создавать базу или выполнять пишущий SQL, включая `WITH … DELETE`.
+- `data/moex_map.sqlite` коммитим как общий снимок. Обновляй его отдельным
+  намеренным действием, проверяй состав и не записывай туда секреты.
+  `data/downloads/` не коммитим.
+- Факты о сайте и отрицательные результаты фиксируй в `references/` с датой.
+  Тестовые запросы владельца и личные пути в документацию не переноси.
+- На каждый скрипт — зеркальный тест в `tests/scripts/`; на shared — в
+  `tests/shared/`. Внешний сайт в тестах запрещён: только localhost-фикстуры.
+- Перед PR: `php -l` для всех PHP и `php tests/run.php`. CI повторяет проверки
+  на PHP 8.4.
+- Прямые коммиты в `main` запрещены: ветка → PR. После изменения обнови
+  `version`, `updated`, CHANGELOG и hash через `skill-creator/scripts/hash.php --write`.
+- После мержа синхронизируй установленные git-клоны. Симлинки обновляются сами.
