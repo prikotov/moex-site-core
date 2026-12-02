@@ -22,8 +22,11 @@ shared/MoexClient.php  — baseUrl, HTTP, gzip, robots, схема, апсерт
 scripts/map.php        — sitemap-индекс → SQLite; пропуск giant-подкарт
 scripts/search.php     — живой Search.asmx → JSON + история в SQLite
 scripts/query.php      — один read-only SELECT/WITH → JSON
+scripts/freefloat.php  — ISS + GIF информера → OCR FFi → free-float капитализация
+scripts/ocr_ff.py      — OCR колонки FFi (Pillow + tesseract) → JSON
 references/api.md      — endpoint, robots, наблюдения о сайте
 references/map.md      — таблицы и поля карты
+references/freefloat.md — методика free-float: три величины, периметры, OCR
 tests/fixtures/        — localhost sitemap, gzip и Search.asmx
 tests/run.php          — запуск всех зеркальных наборов
 data/moex_map.sqlite   — общий версионируемый снимок

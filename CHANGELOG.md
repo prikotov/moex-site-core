@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.2.0 — 2026-12-02 14:00 UTC
+
+hash: f2184a003f5446734d91b49adfad97c7be595f62f1856932da0dd1a2adc39e43
+
+- Задача: доля free-float рынка акций MOEX не отдаётся в ISS (`ff_factor` есть в
+  описании колонок analytics, но публично не возвращается); коэффициенты FFi по
+  бумагам опубликованы только как GIF-таблица состава информера MOEX.
+- Решение: `scripts/freefloat.php` (состав индекса + капитализация TQBR из ISS →
+  GIF информера → OCR `scripts/ocr_ff.py` → sum(cap × FFi)); `references/freefloat.md`
+  (три величины: владение / индексная капитализация / оборот; FFi включает
+  замороженные доли; периметры оценки доли держателя; ограничения OCR).
+- Проверено: IMOEX 44 бумаги → доля free-float 0,362; MOEXBMI 100 → 0,342 (01.12.2026).
+- Офлайн-тест OCR на fixture GIF (`tests/scripts/freefloat.php`); SKILL.md дополнен
+  разделом free-float. Зависимости команды: `python3` + `Pillow` + `tesseract`.
+- Источник: перенос из отдельного наброска moex-freefloat-core в навык сайта MOEX
+  (GIF информера — данные сайта, тематически сюда, а не в ISS-библиотеку moex-core).
+
 ## 0.1.0 — 2026-11-29 12:03 UTC
 
 hash: fc19068093b06cc01b29c3de6a046bc4eb6c452b517746f888042474826e7945

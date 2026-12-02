@@ -11,6 +11,8 @@
 - Читать общий каталог URL без нового сетевого импорта.
 - Обновлять каталог по sitemap с идемпотентными апсертами.
 - Сохранять историю поисковых выдач и происхождение URL.
+- Измерять капитализацию free-float индексов: коэффициенты FFi по бумагам из
+  GIF-таблицы состава информера (OCR) плюс капитализация ISS.
 - Не смешивать публикации сайта с рыночными данными MOEX ISS.
 
 Навык нужен исследователям и агентам, которым нужны первичные публикации биржи:
@@ -23,6 +25,7 @@
 | `scripts/search.php` | Живой поиск сайта: новости, мероприятия, материалы, документы |
 | `scripts/query.php` | Read-only SQL к общей карте, строки в JSON |
 | `scripts/map.php` | Обновление sitemap-карты и отчёт по каждой подкарте |
+| `scripts/freefloat.php` | Free-float индекса: FFi из GIF информера (OCR) + капитализация ISS |
 | `data/moex_map.sqlite` | Общий снимок каталога, включённый в репозиторий |
 | `references/` | Проверенная механика endpoint и схема SQLite |
 
@@ -30,7 +33,8 @@
 
 - PHP 8.4 или новее.
 - Расширения `curl`, `pdo_sqlite`, `mbstring`.
-- Composer, Python и Node.js не нужны.
+- Composer и Node.js не нужны. Для поиска и карты Python не нужен.
+- Команда free-float (`freefloat.php`) требует `python3` + `Pillow` + `tesseract` (OCR).
 - Для свечей, спецификаций и индексов нужен отдельный навык `moex-core`.
 
 Проверка среды:
@@ -101,8 +105,11 @@ shared/MoexClient.php  — HTTP, gzip, SQLite-схема, апсерты, JSON-�
 scripts/map.php        — импорт sitemap-индекса
 scripts/search.php     — POST /Search.asmx/SearchAdvanced
 scripts/query.php      — один read-only SELECT/WITH
+scripts/freefloat.php  — ISS + GIF информера → OCR FFi → free-float капитализация
+scripts/ocr_ff.py      — OCR колонки FFi (Pillow + tesseract), JSON
 references/api.md      — механика сайта и проверенные ограничения
 references/map.md      — схема и назначение таблиц
+references/freefloat.md — методика free-float: три величины, периметры, OCR
 data/moex_map.sqlite   — общий снимок карты, коммитится
 data/downloads/        — локальные загрузки, не коммитятся
 tests/                 — зеркальные офлайн-тесты и localhost-фикстуры
