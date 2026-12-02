@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1 — 2026-12-02 15:00 UTC
+
+hash: a9e31a63c413587354d368bfd5de5a9c18c0c75d6c4c893d357503c675246196
+
+- Проблема: CI (GitHub Actions, ubuntu-latest) валил офлайн-тест OCR
+  `scripts/freefloat.php` — в раннере нет tesseract и Pillow, ocr_ff.py возвращал 0 FFi.
+- Решение: в `.github/workflows/ci.yml` добавлен шаг установки `tesseract-ocr` и
+  `python3-pil` перед `php tests/run.php`. Локально тест проходил (системные зависимости),
+  в CI — теперь тоже.
+
 ## 0.3.0 — 2026-12-02 14:30 UTC
 
 hash: c4b6185552c977282b528aab43ddb178067cad7d88ba521ee9d33f4c92a433de
