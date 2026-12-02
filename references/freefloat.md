@@ -28,18 +28,47 @@ FFi — стандартный коэффициент free-float: доля эм�
 Проверка раскладки таблицы: `cap_index = cap_total × FFi × Wi`, где Wi —
 коэффициент, ограничивающий вес. Пример LKOH: 4,039 трлн × 0,59 × 0,4226 ≈ 1,007 трлн.
 
-## Путь к данным
+## Путь к данным (два источника)
 
-- ISS `statistics/.../index/analytics/{INDEX}` отдаёт состав и **weight**, но НЕ
-  FFi (колонка `ff_factor` есть в описании `analytics/columns`, но публично не
-  отдаётся). Проверено 02.12.2026.
-- ISS `engines/stock/markets/shares/boards/TQBR/securities` отдаёт `ISSUESIZE`,
-  `ISSUECAPITALIZATION` (полная кап.), но НЕ free-float.
-- Коэффициенты FFi по бумагам — только в таблице состава информера MOEX:
+Капитализация — из ISS TQBR по тикеру (`ISSUECAPITALIZATION`); free-float кап. =
+sum(cap_total × FF).
+
+**Источник 1 — листинговый (`--source api`), JSON, без OCR:**
+- MOEX JSON-API: `https://web.moex.com/moex-web-icdb-api/api/v1/site-free-floats?pageNumber=0&pageSize=500`.
+- 98 инструментов (листинговое раскрытие); поля `tradeCode`, `isin`, `freeFloat`,
+  `approveDate`, `listingLevel`, `shortName`.
+- Страница раскрытия: `https://www.moex.com/ru/listing/free-float.aspx`.
+
+**Источник 2 — текущий индексный (`--source index`), GIF → OCR:**
+- Коэффициенты FFi — в таблице состава информера MOEX:
   `https://informer.moex.com/ru/index/constituents-{INDEX}-{YYYYMMDD}.gif?page=N`.
-  Это GIF-картинка (8 колонок, ширина 1035 px). Навык обрезает колонку FFi
-  (x ≈ 595–700), увеличивает ×3, распознаёт tesseract (`--psm 6`), запятая → точка.
-- Капитализация — из ISS TQBR по тикеру; free-float кап. = sum(cap_total × FFi).
+- GIF-картинка (8 колонок, ширина 1035 px). Обрезка колонки FFi (x ≈ 595–700),
+  увеличение ×3, tesseract (`--psm 6`), запятая → точка.
+
+**ISS analytics НЕ отдаёт FFi публично:** `statistics/.../index/analytics/{INDEX}`
+возвращает состав и weight; колонка `ff_factor` есть в описании `analytics/columns`
+(`is_hidden=0`), но в данных не возвращается при любых columns/date/tradingsession.
+Проверено 02.12.2026. Сам сайт MOEX для FFi использует информер/JSON-API, не ISS
+analytics.
+
+## Листинговый vs текущий индексный free-float
+
+Это два разных измерения; значения по бумагам различаются:
+- **Листинговый** (`api`) — утверждается для соответствия уровню листинга;
+  `approveDate` разная (от 2017 до текущей), часть значений устаревшие. 98 бумаг.
+- **Текущий индексный** (`index`) — FFi для расчёта индекса, пересматривается
+  ежеквартально, единая методика, текущая дата.
+
+Примеры расхождений (02.12.2026): MTSS листинговый 0,52 vs индексный 0,41; UGLD
+0,06 vs 0,11; CNRU 0,37 vs 0,40. Всего 19 расхождений на пересечении с MOEXBMI.
+
+**Агрегат почти идентичен:** доля free-float по API 0,343 (98 бумаг) vs по
+индексному MOEXBMI 0,342 (100 бумаг). Для оценки рыночной доли free-float
+источники взаимозаменяемы; для поиндексного анализа нужен индексный FFi.
+`--source both` показывает оба и сравнение по бумагам (`compare[]`).
+
+Держи оба источника: страховка при закрытии доступа к одному и возможность
+видеть листинговый и текущий free-float рядом.
 
 ## Пагинация и валидация OCR
 
@@ -71,10 +100,11 @@ FFi — стандартный коэффициент free-float: доля эм�
 
 ## Измеренные значения (02.12.2026, дата расчёта 01.12.2026)
 
-| Индекс | Бумаг | Полная кап., трлн ₽ | Free-float, трлн ₽ | Доля free-float |
+| Источник | Бумаг | Полная кап., трлн ₽ | Free-float, трлн ₽ | Доля free-float |
 |--------|-------|---------------------|--------------------|-----------------|
-| IMOEX | 44 | 34,21 | 12,38 | 0,362 |
-| MOEXBMI | 100 | 37,81 | 12,93 | 0,342 |
+| API листинговый (`api`) | 98 | 37,60 | 12,90 | 0,343 |
+| IMOEX индексный (`index`) | 44 | 34,21 | 12,38 | 0,362 |
+| MOEXBMI индексный (`index`) | 100 | 37,81 | 12,93 | 0,342 |
 
 Оценка доли физлиц во free-float (акции физлиц 3,119 трлн на 01.01.2026, ЦБ обзор
 брокеров, вкл. некотируемые): при полной кап. рынка 52,62 трлн (ЦБ, 31.12.2025) и
@@ -83,6 +113,8 @@ FFi — стандартный коэффициент free-float: доля эм�
 
 ## Источники
 
+- MOEX, листинговый free-float (JSON-API): `web.moex.com/moex-web-icdb-api/api/v1/site-free-floats`;
+  страница раскрытия `www.moex.com/ru/listing/free-float.aspx`.
 - MOEX, таблица состава индекса (информер): `informer.moex.com/ru/index/constituents-{INDEX}-{DATE}.gif`.
 - MOEX ISS: `iss.moex.com/iss/statistics/engines/stock/markets/index/analytics/{INDEX}`;
   `iss.moex.com/iss/engines/stock/markets/shares/boards/TQBR/securities`.

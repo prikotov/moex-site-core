@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0 — 2026-12-02 14:30 UTC
+
+hash: c4b6185552c977282b528aab43ddb178067cad7d88ba521ee9d33f4c92a433de
+
+- Задача (Дмитрий): «оставь оба источника — мало ли закрою доступ к одному; видеть
+  листинговый и текущий тоже важно». Найден второй машинный источник free-float.
+- Решение: `--source api` — листинговый free-float из JSON-API MOEX
+  `web.moex.com/moex-web-icdb-api/api/v1/site-free-floats` (98 бумаг, без OCR);
+  `--source index` — текущий индексный FFi (GIF→OCR, как в 0.2.0); `--source both` —
+  оба + сравнение по бумагам (`compare[]`). Расчёт вынесен в `shared/FreeFloatCalc.php`
+  (`ff_compute`, офлайн-тест `tests/shared/freefloatcalc.php`).
+- Наблюдение: ISS analytics `ff_factor` публично не отдаёт (колонка есть в описании,
+  в данных только weight); листинговый free-float ≠ индексный по бумагам (19
+  расхождений, даты утверждения 2017–2026), но агрегатная доля почти идентична
+  (API 0,343 vs индексный MOEXBMI 0,342) — оценка рыночной доли устойчива.
+- `references/freefloat.md`: два источника, различие листинговый/текущий, агрегат.
+
 ## 0.2.0 — 2026-12-02 14:00 UTC
 
 hash: f2184a003f5446734d91b49adfad97c7be595f62f1856932da0dd1a2adc39e43

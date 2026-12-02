@@ -3,9 +3,9 @@ name: moex-site-core
 description: "Сайт Мосбиржи (moex.com): живой поиск новостей, материалов и документов, общая SQLite-карта sitemap и read-only SQL к ней, измеренная капитализация free-float индексов (коэффициенты FFi из GIF-таблицы состава информера → OCR + капитализация ISS). Применяй, когда нужны URL и заголовки публикаций биржи по теме, каталог URL, обновление sitemap или доля free-float; свечи, спецификации и индексы получай через moex-core (ISS)."
 license: MIT
 package: https://github.com/prikotov/moex-site-core
-version: 0.2.0
-updated: 2026-12-02 14:00 UTC
-hash: f2184a003f5446734d91b49adfad97c7be595f62f1856932da0dd1a2adc39e43
+version: 0.3.0
+updated: 2026-12-02 14:30 UTC
+hash: c4b6185552c977282b528aab43ddb178067cad7d88ba521ee9d33f4c92a433de
 ---
 
 # MOEX Site Core
@@ -124,32 +124,49 @@ php <skill-dir>/scripts/map.php --db /tmp/moex-copy.sqlite
 Если страница не открывается, примени навык доступа к веб-источникам. Для разбора
 содержимого передай полученное тело навыку извлечения знаний.
 
-### 5. Измерить free-float индекса
+### 5. Измерить free-float (два источника)
 
-Коэффициенты free-float (FFi) по бумагам Мосбиржа публикует только как GIF-таблицу
-состава информера — в ISS их нет. Скрипт распознаёт колонку FFi и соединяет с
-капитализацией из ISS TQBR. Требуется `python3` + `Pillow` + `tesseract`.
-Методика и оговорки — `references/freefloat.md`.
+Два независимых источника free-float; капитализация — из ISS TQBR, free-float =
+sum(капитализация × FF). Методика, различие источников и оговорки —
+`references/freefloat.md`.
+
+- `--source api` — **листинговый** free-float: JSON-API MOEX `site-free-floats`
+  (98 бумаг, листинговое раскрытие). Чистый JSON, **без OCR**; рыночный срез.
+- `--source index --index X` — **текущий индексный** FFi: GIF таблицы состава
+  информера MOEX → OCR (`scripts/ocr_ff.py`). Единая методика расчёта индекса;
+  требует `python3` + `Pillow` + `tesseract`.
+- `--source both --index X` — оба источника + сравнение по бумагам (листинговый
+  vs текущий). Источники дают разные значения по отдельным бумагам — видеть оба
+  полезно; плюс страховка, если доступ к одному закроется.
+
+ISS analytics `ff_factor` публично не отдаёт (колонка есть в описании, но в данных
+только weight) — поэтому источники выше, а не ISS analytics.
 
 ```bash
-# Free-float индекса Мосбиржи (44 бумаги)
-php <skill-dir>/scripts/freefloat.php --index IMOEX
+# Листинговый free-float рынка (98 бумаг, JSON, без OCR)
+php <skill-dir>/scripts/freefloat.php --source api
 
-# Широкий рынок (100 бумаг) — лучше покрытие для оценки всего рынка, с CSV
-php <skill-dir>/scripts/freefloat.php --index MOEXBMI --csv /tmp/freefloat.csv
+# Текущий индексный FFi индекса Мосбиржи (44 бумаги, GIF -> OCR)
+php <skill-dir>/scripts/freefloat.php --source index --index IMOEX
+
+# Оба источника + сравнение по бумагам, с CSV
+php <skill-dir>/scripts/freefloat.php --source both --index MOEXBMI --csv /tmp/freefloat.csv
 ```
 
 Опции:
 
 | Опция | Описание | Значения | По умолчанию |
 |---|---|---|---|
-| `--index` | Тикер индекса MOEX, обязателен | `IMOEX`, `MOEXBMI`, `RTSI`, … | — |
+| `--source` | Источник free-float | `api`, `index`, `both` | `index` при `--index`, иначе `api` |
+| `--index` | Тикер индекса (для `index`/`both`) | `IMOEX`, `MOEXBMI`, `RTSI`, … | — |
 | `--date` | Дата расчёта (торговый день) | `YYYY-MM-DD` | последняя дата ISS |
 | `--out` | Сохранить JSON в файл | путь | нет |
 | `--csv` | Сохранить пофайловый CSV | путь | нет |
 
 Результат шага: JSON с `cap_total_trln`, `ff_cap_trln`, `ff_fraction` и `rows[]`
-(`ticker`, `cap_total`, `ff_factor`, `ff_cap`). `ff_parsed` должен равняться `n`.
+(`ticker`, `cap_total`, `ff_factor`, `ff_cap`; для `api` ещё `approveDate`,
+`listingLevel`, `isin`). Для `index` `ff_parsed` должен равняться `n`. Для `both` —
+`api`, `index_result`, `compare[]` (`ff_listing`, `ff_index`, `diff`).
 
 ## Результат
 
@@ -179,9 +196,11 @@ php <skill-dir>/scripts/freefloat.php --index MOEXBMI --csv /tmp/freefloat.csv
   гигантские подкарты. Соблюдай robots.txt и паузы клиента.
 - Не угадывай URL и имена документов. Бери адреса из выдачи или карты.
 - Для разовых экспериментов используй `--db /tmp/…`, чтобы не менять общий снимок.
-- Free-float: `ff_parsed != n` — результат недостоверен, проверь раскладку колонки
-  и пагинацию (`references/freefloat.md`). FFi — владение (включает замороженные
-  доли нерезидентов); не путай с индексной капитализацией и долей в обороте.
-  Оценку доли держателя помечай как оценку, указывай периметр и дату.
+- Free-float: `ff_parsed != n` (режим `index`) — результат недостоверен, проверь
+  раскладку колонки и пагинацию (`references/freefloat.md`). FFi — владение
+  (включает замороженные доли нерезидентов); не путай с индексной капитализацией
+  и долей в обороте. Листинговый (`api`) и текущий индексный (`index`) free-float
+  различаются по бумагам и датам утверждения — указывай источник. Оценку доли
+  держателя помечай как оценку, указывай периметр и дату.
 - Механику endpoint и схему таблиц читай в `references/api.md` и
   `references/map.md`. Новые наблюдения о сайте фиксируй там с датой.
