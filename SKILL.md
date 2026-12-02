@@ -3,9 +3,9 @@ name: moex-site-core
 description: "Сайт Мосбиржи (moex.com): живой поиск новостей, материалов и документов, общая SQLite-карта sitemap и read-only SQL к ней, измеренная капитализация free-float индексов (коэффициенты FFi из GIF-таблицы состава информера → OCR + капитализация ISS). Применяй, когда нужны URL и заголовки публикаций биржи по теме, каталог URL, обновление sitemap или доля free-float; свечи, спецификации и индексы получай через moex-core (ISS)."
 license: MIT
 package: https://github.com/prikotov/moex-site-core
-version: 0.3.0
-updated: 2026-12-02 14:30 UTC
-hash: c4b6185552c977282b528aab43ddb178067cad7d88ba521ee9d33f4c92a433de
+version: 0.3.1
+updated: 2026-12-02 15:00 UTC
+hash: a9e31a63c413587354d368bfd5de5a9c18c0c75d6c4c893d357503c675246196
 ---
 
 # MOEX Site Core

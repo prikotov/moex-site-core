@@ -20,5 +20,9 @@ jobs:
         run: |
           set -e
           find shared scripts tests -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Install OCR deps (tesseract + Pillow) for freefloat test
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr python3-pil
       - name: Run offline tests
         run: php tests/run.php
