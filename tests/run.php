@@ -3,8 +3,8 @@
 declare(strict_types=1);
 $tests = [
     'docs/skill-md.php', 'docs/md-hygiene.php',
-    'shared/moexclient.php',
-    'scripts/map.php', 'scripts/search.php', 'scripts/query.php',
+    'shared/moexclient.php', 'shared/freefloatcalc.php',
+    'scripts/map.php', 'scripts/search.php', 'scripts/query.php', 'scripts/freefloat.php',
 ];
 $fail = [];
 foreach ($tests as $test) {
